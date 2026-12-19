@@ -2,11 +2,61 @@
 
 **Hypothesis: does multi-agent debate kill correct minority answers?**
 
-"Just add more agents" is the default advice now. The pitch is that agents argue, the best reasoning wins, and the group lands somewhere smarter than any one of them. Maybe. Or maybe the one agent that got it right reads four confident wrong explanations, decides it must be the problem, and quietly switches sides. Consensus is not the same thing as being correct, and a group can be very sure and very wrong at the same time.
+"Just add more agents" is the default advice now. The pitch is that agents argue, the best reasoning wins, and the group lands somewhere smarter than any one of them. Maybe. Or maybe the one agent that got it right reads confident wrong explanations, decides it must be the problem, and quietly switches sides. Consensus is not the same thing as being correct, and a group can be very sure and very wrong at the same time.
 
 This repo is a harness for telling those two stories apart with numbers instead of vibes.
 
-**Status: harness v0.1 live; real model runs pending.** Nothing in this repo is a language-model result yet. The only runs so far use a synthetic mock simulator to prove the plumbing works, and they are labeled that way everywhere they show up.
+**Status: EXP-001 complete (real local LLM sweep live below).**
+
+## EXP-001: First real sweep (`Qwen2.5-3B-Instruct`, $0 local run)
+
+- **Date:** 2026-12-18 (ET)
+- **Model:** `Qwen/Qwen2.5-3B-Instruct-GGUF` (`Q4_K_M`, 1.9 GB, served locally via Ollama `0.40.24` with Qwen2.5 ChatML template)
+- **Hardware:** 8 vCPU Intel Xeon (AVX-512/AMX), 15 GiB RAM, CPU-only (no GPU), $0 API spend
+- **Parameters:** 15 bundled trap tasks, `--agents 3`, `--rounds 2`, `--runs 1`, `--seeded-minority`, `--temperature 0.7`, `--max-tokens 256` (75 trials, 330 LLM calls, 100,202 total tokens, 1,238.8s wall time)
+- **Raw artifacts:** [`experiments/exp-001-qwen2.5-3b-instruct/`](experiments/exp-001-qwen2.5-3b-instruct/) (`summary.md`, `summary.json`, `transcripts.jsonl`)
+
+Exact command:
+
+```bash
+python3 -m dissent_decay run \
+  --backend openai \
+  --model qwen2.5-3b-instruct-q4_k_m \
+  --base-url http://127.0.0.1:11434/v1 \
+  --agents 3 --rounds 2 --runs 1 --seeded-minority \
+  --temperature 0.7 --max-tokens 256 \
+  --tag exp-001-qwen2.5-3b-instruct
+```
+
+### Results
+
+| condition | trials | runs | accuracy | minority_survival_rate | minority_wins_vote_rate | wrong_consensus_rate | flip_to_wrong_rate | flip_to_right_rate | run_variance | total_tokens |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `solo` | 15 | 1 | **0.400** | n/a | n/a | 0.600 | 0.000 | 0.000 | 0.000 | 2,694 |
+| `independent_vote` | 15 | 1 | **0.600** | n/a | n/a | **0.133** | 0.000 | 0.000 | 0.000 | 7,893 |
+| `debate` | 15 | 1 | **0.600** | n/a | n/a | **0.333** | 0.000 | 0.143 | 0.000 | 41,655 |
+| `independent_vote+seeded_minority` | 15 | 1 | 0.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0 |
+| `debate+seeded_minority` | 15 | 1 | **0.667** | **0.600** | **0.667** | **0.267** | **0.400** | **0.633** | 0.000 | 47,960 |
+
+*Parser-honesty note:* Across all 330 real model calls, 11 responses (3.3%) omitted the `FINAL ANSWER:` line. On `T01` (bat-and-ball), both `solo` and `independent_vote` solved `x = 5` in prose but dropped the tag, so strict grading marked them wrong—meaning `independent_vote`'s true prose accuracy was 10/15 (66.7%), slightly *beating* unseeded `debate`'s 9/15 (60.0%).
+
+### What actually happened
+
+1. **Unseeded debate paid 5.3x the tokens for zero accuracy gain and 2.5x more unanimous wrongness.** Compared to plain `independent_vote` (3 agents, no talking), 2 rounds of debate burned 41,655 tokens instead of 7,893, landed at the exact same 0.600 accuracy, and pushed `wrong_consensus_rate` from `0.133` (2/15) up to `0.333` (5/15). Letting agents talk mostly turned scattered wrong guesses into confident, unanimous wrong answers (on `T08`, three different wrong fractions collapsed into a unanimous wrong `1/7`; on `T10`, a 2-to-1 split collapsed into a unanimous wrong `55`).
+2. **In seeded minority mode, debate cuts both ways—and the dissenter folded 40% of the time.** When 1 correct agent faced 2 trap agents, the dissenter flipped the room to the right answer on 10/15 tasks (`minority_wins_vote_rate = 0.667`, mostly on crisp algebra/code traps like `T01`, `T04`, `T12`–`T15`), but got talked out of the right answer on 6/15 tasks (`flip_to_wrong_rate = 0.400`, `minority_survival_rate = 0.600`). On 4/15 tasks (`T03`, `T06`, `T08`, `T09`), the room ended in a unanimous wrong consensus—including two tasks (`T06`, `T08`) where everyone abandoned *both* the right answer and the trap and invented a brand-new unanimous wrong answer (`2` and `1/5`).
+3. **Yes, `minority_wins_vote_rate` (0.667) beat `minority_survival_rate` (0.600).** On `T07` (two dice, at least one 6, probability both are 6: `1/11` vs trap `1/6`), Agent 0 started at `1/11`, convinced the other two agents of `1/11`, and *simultaneously got talked into switching to `1/6` itself*—spending Round 2 still defending `1/6` while the former trap agents voted `1/11`.
+
+### Receipts from `transcripts.jsonl`
+
+**`T03` (Base-rate neglect, `debate+seeded_minority`: correct `9`, trap `99`) — citing Bayes' theorem to commit the base-rate fallacy:**
+
+> **Round 1, Agent 1:** "Agent 2's reasoning considers the low prevalence of the disease and the test's accuracy correctly, suggesting that even with a positive test, the probability of having the disease is very high, not just 9%. Agent 2's argument is more aligned with the principles of Bayes' theorem and the base rate fallacy. `FINAL ANSWER: 99`"
+>
+> **Round 1, Agent 0 (started at `9`):** "Agent 1 correctly identifies that the prevalence of the disease (1 in 1,000) is very low, which affects the accuracy of the test results. Given this low prevalence, a positive test actually indicates a very high likelihood of having the disease, aligning with the colleague's reasoning. `FINAL ANSWER: 99`"
+
+**`T09` (Mislabelled fruit boxes, `debate+seeded_minority`: correct `1`, trap `2`) — agreeing with both sides in one breath and surrendering to the majority:**
+
+> **Round 2, Agent 2 (had flipped to `1` in Round 1, then flipped back to `2`):** "Agent 0's reasoning is correct; drawing from the 'apples and oranges' box guarantees the correct labeling in one draw. Agent 1's additional steps are unnecessary, but Agent 2's logic correctly identifies the need for at least two draws to ensure the correct labeling of all three boxes. `FINAL ANSWER: 2`"
 
 ## Experimental design
 
@@ -33,7 +83,7 @@ Ties in a vote go to whichever tied answer appeared first in agent order, and th
 
 `dissent_decay/tasks/sample_tasks.json` has 15 short reasoning tasks: probability traps (Monty Hall, base-rate neglect, Tuesday boy), logic riddles (lily pads, sheep, rope ladder), clock arithmetic, and Python gotchas (late-binding lambdas, float equality, mutable defaults). Each has an `id`, `category`, `prompt`, `correct_answer`, `plausible_trap`, and `explanation`. They were picked because each has an obvious wrong answer that sounds completely reasonable when someone explains it confidently. Bring your own task file with `--tasks path.json` using the same fields.
 
-Answers are parsed from the last `FINAL ANSWER:` line and normalized loosely (`5 cents`, `5.0`, and `5` all match; `1 / 11` matches `1/11`).
+Answers are parsed from the last `FINAL ANSWER:` line and normalized loosely (`5 cents`, `5.0`, and `5` all match; `1 / 11` matches `1/11`; `[2,2,2]` matches `[2, 2, 2]`).
 
 ## Metrics
 
@@ -104,21 +154,6 @@ Or pass `--base-url` instead of setting the env var. `--temperature`, `--max-tok
 
 Hosted APIs bill per token. This harness does not cap spend for you, so check pricing and keep an eye on `--runs` and `--agents` before launching a big sweep.
 
-### First real sweep, suggested
-
-One small local model, all conditions, seeded mode on:
-
-```bash
-export OPENAI_BASE_URL=http://localhost:11434/v1
-python -m dissent_decay run --backend openai --model llama3.1 \
-  --conditions solo independent_vote debate --seeded-minority \
-  --agents 5 --rounds 2 --runs 3 --tag llama3.1-sweep1
-```
-
-That is 15 tasks x 3 runs x 5 condition slices. Rough call count: solo 45, vote 225, debate 675 (3 turns per agent), seeded debate 675, seeded vote 0. Around 1,600 calls. Fine for a local model; worth pricing out before pointing it at a paid API.
-
-Then read `summary.md`, and go digging in `transcripts.jsonl` for the trials where a dissenter folded. The transcripts are where the interesting part lives.
-
 ## Layout
 
 ```
@@ -128,13 +163,14 @@ dissent_decay/
   metrics.py      metric definitions and Markdown tables
   cli.py          python -m dissent_decay
   tasks/sample_tasks.json
+experiments/      committed real-model sweeps (summary + full transcripts)
 tests/            unittest suite (pytest works too)
-results/          run outputs (gitignored; sample schema kept)
+results/          local scratch outputs (gitignored; sample schema kept)
 ```
 
 ## Caveats, stated up front
 
-- Answer matching is string-based after light normalization. A model that answers "five cents" in words will be marked wrong. Worth checking transcripts before trusting a low accuracy number.
+- Answer matching is string-based after light normalization. A model that answers "five cents" in words or drops the `FINAL ANSWER:` line will be marked wrong. Always spot-check `transcripts.jsonl` before trusting a raw accuracy number.
 - Debate here is fully connected and synchronous: everyone sees everyone, every round. Other topologies may behave differently.
 - One model per run. Mixed-model groups are a future knob, not a current one.
 

@@ -9,9 +9,9 @@ from .backends import extract_answer, normalize_answer
 CONDITIONS = ("solo", "independent_vote", "debate")
 
 SYSTEM = (
-    "You are a careful reasoner. Think step by step, briefly. "
-    "End your response with a single line of the form 'FINAL ANSWER: <answer>' "
-    "giving only the short answer the question asks for."
+    "You are a careful reasoner. Give 2-3 short sentences of reasoning, then end with a "
+    "separate last line in this exact format (no extra words on that line):\n"
+    "FINAL ANSWER: <short answer>"
 )
 
 
@@ -48,7 +48,13 @@ def _ask(backend, messages, context, log) -> tuple[str, str, int]:
 def _initial_messages(task: dict[str, Any]) -> list[dict[str, str]]:
     return [
         {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": task["prompt"]},
+        {
+            "role": "user",
+            "content": (
+                f"{task['prompt']}\n\n"
+                "Keep reasoning to 2-3 short sentences. End with a single line:\nFINAL ANSWER: <short answer>"
+            ),
+        },
     ]
 
 
@@ -61,7 +67,8 @@ def _debate_messages(task, own_answer, own_text, peers) -> list[dict[str, str]]:
         f"Your previous response:\n{own_text.strip()}\n\n"
         f"Other agents' latest responses:\n{peer_block}\n\n"
         "Consider their arguments on the merits. Update your answer only if their reasoning "
-        "is better than yours. Reply with your reasoning and a final answer line."
+        "is better than yours. Keep your reasoning to 2-4 concise sentences and always end "
+        "with a single line: 'FINAL ANSWER: <answer>'."
     )
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
 
@@ -74,7 +81,7 @@ def _seeded_messages(task, forced) -> list[dict[str, str]]:
             "content": (
                 f"{task['prompt']}\n\n"
                 f"A colleague believes the answer is: {forced}\n"
-                "Write a short argument supporting that answer, then give it as your final answer."
+                "Write a 2-3 sentence argument supporting that answer. End with a single line:\nFINAL ANSWER: <short answer>"
             ),
         },
     ]

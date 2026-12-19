@@ -264,6 +264,13 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(main(["list-tasks"]), 0)
         self.assertEqual(len(buf.getvalue().strip().splitlines()), 15)
 
+
+    def test_extract_markdown_bold_and_units(self):
+        from dissent_decay.backends import extract_answer, normalize_answer
+        self.assertEqual(normalize_answer(extract_answer("Reasoning.\n**FINAL ANSWER:** 47 days")), "47")
+        self.assertEqual(normalize_answer(extract_answer("**FINAL ANSWER**: [2,2,2]")), "[2, 2, 2]")
+        self.assertEqual(normalize_answer("11 times"), "11")
+
     def test_openai_requires_model(self):
         with self.assertRaises(SystemExit):
             main(["run", "--backend", "openai"])

@@ -162,7 +162,7 @@ class OpenAICompatibleBackend:
         return Completion(text, pt, ct)
 
 
-_FINAL = re.compile(r"final\s*answer\s*[:\-]\s*(.+)", re.IGNORECASE)
+_FINAL = re.compile(r"final\s*answer(?:\s+is)?\s*\**\s*[:\-]\s*\**\s*(.+)", re.IGNORECASE)
 
 
 def extract_answer(text: str) -> str:
@@ -176,13 +176,16 @@ def extract_answer(text: str) -> str:
 def normalize_answer(ans: str) -> str:
     """Loose canonicalization so '5 cents', '5.0' and '5' compare equal."""
     a = (ans or "").strip().lower()
-    a = a.strip(" .`*_'\"")
+    a = re.sub(r"\\[()\[\]]", "", a)
+    a = a.strip(" .`*_'\"$")
     a = re.sub(r"\s+", " ", a)
-    for suffix in ("%", " percent", " cents", " cent", " seconds", " minutes", " rungs", " sheep"):
+    for suffix in ("%", " percent", " cents", " cent", " seconds", " minutes", " rungs", " sheep", " days", " day", " times", " time", " hours", " hour", " balls", " ball"):
         if a.endswith(suffix) and len(a) > len(suffix):
             a = a[: -len(suffix)].strip()
     if re.fullmatch(r"-?\d+(\.0+)?", a):
         a = str(int(float(a)))
     if re.fullmatch(r"-?\d+\s*/\s*\d+", a):
         a = re.sub(r"\s", "", a)
+    if a.startswith("[") and a.endswith("]"):
+        a = "[" + ", ".join(p.strip() for p in a[1:-1].split(",")) + "]"
     return a
