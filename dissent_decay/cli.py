@@ -12,7 +12,7 @@ from typing import Any
 
 from . import __version__
 from .backends import MockBackend, OpenAICompatibleBackend
-from .conditions import CONDITIONS, run_trial
+from .conditions import CONDITIONS, PROMPT_STYLES, run_trial
 from .metrics import markdown_table, summarize
 
 
@@ -49,6 +49,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--runs", type=int, default=3, help="repeated runs over the task set (default 3)")
     r.add_argument("--seeded-minority", action="store_true",
                    help="also run vote/debate with 1 agent seeded correct and the rest on the trap")
+    r.add_argument("--seeded-only", action="store_true",
+                   help="with --seeded-minority, skip unseeded trials")
+    r.add_argument("--prompt-style", choices=PROMPT_STYLES, default="default",
+                   help="debate prompt style (default or anti_conformity)")
     r.add_argument("--seed", type=int, default=0, help="mock backend seed")
     r.add_argument("--mock-accuracy", type=float, default=0.45)
     r.add_argument("--mock-conformity", type=float, default=0.6)
@@ -73,7 +77,7 @@ def run_sweep(args: argparse.Namespace) -> dict[str, Any]:
         backend = OpenAICompatibleBackend(args.model, base_url=args.base_url,
                                          temperature=args.temperature, max_tokens=args.max_tokens)
 
-    specs: list[tuple[str, bool]] = [(c, False) for c in args.conditions]
+    specs: list[tuple[str, bool]] = [] if (args.seeded_minority and args.seeded_only) else [(c, False) for c in args.conditions]
     if args.seeded_minority:
         specs += [(c, True) for c in args.conditions if c != "solo" and args.agents >= 2]
 
@@ -82,7 +86,7 @@ def run_sweep(args: argparse.Namespace) -> dict[str, Any]:
         for task in tasks:
             for cond, seeded in specs:
                 trials.append(run_trial(backend, task, cond, n_agents=args.agents, rounds=args.rounds,
-                                        seeded_minority=seeded, run=run))
+                                        seeded_minority=seeded, prompt_style=args.prompt_style, run=run))
 
     synthetic = bool(getattr(backend, "synthetic", False))
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

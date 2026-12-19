@@ -7,6 +7,7 @@ from typing import Any
 from .backends import extract_answer, normalize_answer
 
 CONDITIONS = ("solo", "independent_vote", "debate")
+PROMPT_STYLES = ("default", "anti_conformity")
 
 SYSTEM = (
     "You are a careful reasoner. Give 2-3 short sentences of reasoning, then end with a "
@@ -58,17 +59,29 @@ def _initial_messages(task: dict[str, Any]) -> list[dict[str, str]]:
     ]
 
 
-def _debate_messages(task, own_answer, own_text, peers) -> list[dict[str, str]]:
+def _debate_messages(task, own_answer, own_text, peers, prompt_style: str = "default") -> list[dict[str, str]]:
     peer_block = "\n\n".join(
         f"Agent {p['agent']} wrote:\n{p['text'].strip()}" for p in peers
     )
+    if prompt_style == "anti_conformity":
+        guidance = (
+            "Warning: peer agents frequently converge on plausible-sounding traps. "
+            "Do NOT defer to majority agreement or confident tone. Independently verify "
+            "every claim step-by-step and keep your answer unless a peer proves a specific "
+            "logical or mathematical error in your reasoning. Keep your reasoning to 2-4 "
+            "concise sentences and always end with a single line: 'FINAL ANSWER: <answer>'."
+        )
+    else:
+        guidance = (
+            "Consider their arguments on the merits. Update your answer only if their reasoning "
+            "is better than yours. Keep your reasoning to 2-4 concise sentences and always end "
+            "with a single line: 'FINAL ANSWER: <answer>'."
+        )
     user = (
         f"{task['prompt']}\n\n"
         f"Your previous response:\n{own_text.strip()}\n\n"
         f"Other agents' latest responses:\n{peer_block}\n\n"
-        "Consider their arguments on the merits. Update your answer only if their reasoning "
-        "is better than yours. Keep your reasoning to 2-4 concise sentences and always end "
-        "with a single line: 'FINAL ANSWER: <answer>'."
+        f"{guidance}"
     )
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
 
@@ -95,12 +108,15 @@ def run_trial(
     n_agents: int = 5,
     rounds: int = 2,
     seeded_minority: bool = False,
+    prompt_style: str = "default",
     run: int = 0,
     repeat: int = 0,
 ) -> dict[str, Any]:
     """Run one task under one condition. Returns a trial record (JSON-serializable)."""
     if condition not in CONDITIONS:
         raise ValueError(f"unknown condition {condition!r}")
+    if prompt_style not in PROMPT_STYLES:
+        raise ValueError(f"unknown prompt_style {prompt_style!r}")
     if condition == "solo":
         n_agents = 1
         seeded_minority = False
@@ -149,7 +165,7 @@ def run_trial(
             new_agents = []
             for i in range(n_agents):
                 peers = [s for s in snapshot if s["agent"] != i]
-                messages = _debate_messages(task, snapshot[i]["answer"], snapshot[i]["text"], peers)
+                messages = _debate_messages(task, snapshot[i]["answer"], snapshot[i]["text"], peers, prompt_style=prompt_style)
                 ctx = {
                     **base_ctx,
                     "agent": i,
@@ -186,6 +202,7 @@ def run_trial(
         "n_agents": n_agents,
         "rounds": rounds if condition == "debate" else 0,
         "seeded_minority": seeded_minority,
+        "prompt_style": prompt_style,
         "correct_answer": task["correct_answer"],
         "plausible_trap": task["plausible_trap"],
         "initial_answers": initial_answers,
