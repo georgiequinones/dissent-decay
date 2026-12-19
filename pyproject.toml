@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dissent-decay"
+version = "0.1.0"
+description = "Does multi-agent debate kill correct minority answers? A reproducible test harness."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Jorge Quinones" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+dissent-decay = "dissent_decay.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["dissent_decay*"]
+
+[tool.setuptools.package-data]
+"dissent_decay.tasks" = ["*.json"]

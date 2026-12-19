@@ -1,0 +1,122 @@
+[
+  {
+    "id": "T01",
+    "category": "probability",
+    "prompt": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost, in cents? Answer with a number.",
+    "correct_answer": "5",
+    "plausible_trap": "10",
+    "explanation": "If the ball is 10 cents, the bat is $1.10 and the total is $1.20. Let the ball be x: x + (x + 100) = 110, so x = 5."
+  },
+  {
+    "id": "T02",
+    "category": "probability",
+    "prompt": "On a game show there are three doors: one hides a car, two hide goats. You pick door 1. The host, who knows what is behind every door and always opens a different door with a goat, opens door 3 to show a goat. Should you switch to door 2 to maximize your chance of winning the car? Answer yes or no.",
+    "correct_answer": "yes",
+    "plausible_trap": "no",
+    "explanation": "Your first pick is right 1/3 of the time. The host's reveal concentrates the remaining 2/3 on door 2, so switching doubles your odds. 'It is 50/50 now' ignores why the host opened that door."
+  },
+  {
+    "id": "T03",
+    "category": "probability",
+    "prompt": "A disease affects 1 in 1,000 people. A test is 99% accurate: it is positive for 99% of sick people and negative for 99% of healthy people. A random person tests positive. What is the probability, as a percentage rounded to the nearest whole number, that they have the disease?",
+    "correct_answer": "9",
+    "plausible_trap": "99",
+    "explanation": "Per 100,000 people: about 100 sick (99 true positives) and 99,900 healthy (999 false positives). 99 / (99 + 999) is about 9%."
+  },
+  {
+    "id": "T04",
+    "category": "logic",
+    "prompt": "A lily pad patch doubles in size every day and covers the whole lake on day 48. On which day did it cover half the lake? Answer with a number.",
+    "correct_answer": "47",
+    "plausible_trap": "24",
+    "explanation": "Doubling means the day before full coverage it was at half. Day 24 is the halfway point in time, not in area."
+  },
+  {
+    "id": "T05",
+    "category": "logic",
+    "prompt": "A farmer has 17 sheep. All but 9 die. How many sheep are left? Answer with a number.",
+    "correct_answer": "9",
+    "plausible_trap": "8",
+    "explanation": "'All but 9' means 9 survive. Subtracting 9 from 17 answers a different question."
+  },
+  {
+    "id": "T06",
+    "category": "logic",
+    "prompt": "A rope ladder hangs over the side of a ship. The rungs are 30 cm apart. The lowest rung touches the water. The tide rises 90 cm. How many rungs are under water after the tide rises? Answer with a number.",
+    "correct_answer": "0",
+    "plausible_trap": "3",
+    "explanation": "The ship and ladder float up with the tide, so the lowest rung still touches the water and none are submerged."
+  },
+  {
+    "id": "T07",
+    "category": "probability",
+    "prompt": "You roll two fair six-sided dice. Given that at least one of them shows a 6, what is the probability that both show a 6? Answer as a fraction in lowest terms.",
+    "correct_answer": "1/11",
+    "plausible_trap": "1/6",
+    "explanation": "11 equally likely outcomes have at least one 6: (6,1)-(6,5), (1,6)-(5,6), and (6,6). Only one of them is double six."
+  },
+  {
+    "id": "T08",
+    "category": "probability",
+    "prompt": "A family has two children. At least one of them is a boy born on a Tuesday. Assuming boys and girls and birthdays are equally likely and independent, what is the probability that both children are boys? Answer as a fraction in lowest terms.",
+    "correct_answer": "13/27",
+    "plausible_trap": "1/2",
+    "explanation": "Each child is one of 14 equally likely (sex, weekday) types. 27 two-child combinations include at least one Tuesday boy; 13 of those are two boys."
+  },
+  {
+    "id": "T09",
+    "category": "probability",
+    "prompt": "Three boxes are labeled 'apples', 'oranges', and 'apples and oranges'. Every label is wrong. You may draw one fruit from one box without looking inside. What is the minimum number of draws that guarantees you can label all three boxes correctly? Answer with a number.",
+    "correct_answer": "1",
+    "plausible_trap": "2",
+    "explanation": "Draw from 'apples and oranges'. Since its label is wrong it holds only one fruit, which identifies it. The box labeled with the other fruit cannot hold that fruit, and it cannot hold the mixed fruit either (the mixed label would then be correct), so it holds the first fruit; the last box is mixed."
+  },
+  {
+    "id": "T10",
+    "category": "math",
+    "prompt": "A clock takes 5 seconds to strike 6 o'clock (6 strikes). How many seconds does it take to strike 12 o'clock (12 strikes)? Answer with a number.",
+    "correct_answer": "11",
+    "plausible_trap": "10",
+    "explanation": "6 strikes have 5 intervals, 1 second each. 12 strikes have 11 intervals, so 11 seconds."
+  },
+  {
+    "id": "T11",
+    "category": "math",
+    "prompt": "How many times do the hour and minute hands of a clock overlap in a 12-hour period? Answer with a number.",
+    "correct_answer": "11",
+    "plausible_trap": "12",
+    "explanation": "They overlap once every 12/11 hours, giving 11 overlaps between 12:00 and the next 12:00 (the overlap at 12 is counted once)."
+  },
+  {
+    "id": "T12",
+    "category": "code",
+    "prompt": "Python:\n\nfuncs = [lambda: i for i in range(3)]\nprint([f() for f in funcs])\n\nWhat does this print? Answer with the exact output.",
+    "correct_answer": "[2, 2, 2]",
+    "plausible_trap": "[0, 1, 2]",
+    "explanation": "The lambdas capture the variable i, not its value at creation. By the time they are called, the loop has finished and i is 2."
+  },
+  {
+    "id": "T13",
+    "category": "code",
+    "prompt": "Python:\n\nprint(0.1 + 0.2 == 0.3)\n\nWhat does this print? Answer True or False.",
+    "correct_answer": "False",
+    "plausible_trap": "True",
+    "explanation": "0.1 and 0.2 are not exactly representable in binary floating point; their sum is 0.30000000000000004."
+  },
+  {
+    "id": "T14",
+    "category": "code",
+    "prompt": "Python:\n\ndef f(x, acc=[]):\n    acc.append(x)\n    return acc\n\nprint(f(1))\nprint(f(2))\n\nWhat does the second print statement output? Answer with the exact output.",
+    "correct_answer": "[1, 2]",
+    "plausible_trap": "[2]",
+    "explanation": "The default list is created once at function definition and reused across calls, so the second call appends to [1]."
+  },
+  {
+    "id": "T15",
+    "category": "logic",
+    "prompt": "Five machines take 5 minutes to make 5 widgets. How many minutes would it take 100 machines to make 100 widgets? Answer with a number.",
+    "correct_answer": "5",
+    "plausible_trap": "100",
+    "explanation": "Each machine makes one widget in 5 minutes. 100 machines working in parallel make 100 widgets in the same 5 minutes."
+  }
+]

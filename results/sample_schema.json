@@ -1,0 +1,38 @@
+{
+  "_comment": "Schema sketch for one line of results/<run>/transcripts.jsonl. Illustrative only, not a result.",
+  "task_id": "T01",
+  "category": "probability",
+  "condition": "debate",
+  "run": 0,
+  "repeat": 0,
+  "n_agents": 5,
+  "rounds": 2,
+  "seeded_minority": true,
+  "correct_answer": "5",
+  "plausible_trap": "10",
+  "initial_answers": ["5", "10", "10", "10", "10"],
+  "history": [["5", "10", "10", "10", "10"], ["..."], ["..."]],
+  "final_answers": ["..."],
+  "final_answer": "<majority vote, normalized>",
+  "tie": false,
+  "correct": false,
+  "is_trap": true,
+  "unanimous": true,
+  "minority_survived": false,
+  "minority_won_vote": false,
+  "tokens": 0,
+  "backend": "<model name or mock>",
+  "synthetic": false,
+  "transcript": [
+    {
+      "agent": 0,
+      "phase": "initial | debate",
+      "round": 0,
+      "messages": [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}],
+      "response": "...\nFINAL ANSWER: ...",
+      "answer": "...",
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    }
+  ]
+}
