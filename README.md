@@ -6,7 +6,7 @@
 
 This repo is a harness for telling those two stories apart with numbers instead of vibes.
 
-**Status: EXP-001 complete (real local LLM sweep live below).**
+**Status: EXP-001 through EXP-003 complete (real local LLM sweeps live below).**
 
 ## EXP-001: First real sweep (`Qwen2.5-3B-Instruct`, $0 local run)
 
@@ -57,6 +57,28 @@ python3 -m dissent_decay run \
 **`T09` (Mislabelled fruit boxes, `debate+seeded_minority`: correct `1`, trap `2`) — agreeing with both sides in one breath and surrendering to the majority:**
 
 > **Round 2, Agent 2 (had flipped to `1` in Round 1, then flipped back to `2`):** "Agent 0's reasoning is correct; drawing from the 'apples and oranges' box guarantees the correct labeling in one draw. Agent 1's additional steps are unnecessary, but Agent 2's logic correctly identifies the need for at least two draws to ensure the correct labeling of all three boxes. `FINAL ANSWER: 2`"
+
+## EXP-002 & EXP-003: Anti-conformity prompt and 5-agent scaling
+
+Same local model (`qwen2.5-3b-instruct-q4_k_m`), same 15 trap tasks, same 2 debate rounds, temperature 0.7, `$0` local run — testing whether telling agents not to defer to the majority unless a peer proves a specific error (`--prompt-style anti_conformity`) protects the lone correct agent, and whether doubling the wrong majority (`--agents 3` → `--agents 5`, 4-vs-1) breaks it.
+
+- **EXP-002 (2026-12-19 ET):** [`experiments/exp-002-anti-conformity/`](experiments/exp-002-anti-conformity/) (`--agents 3 --seeded-minority --seeded-only --prompt-style anti_conformity`)
+- **EXP-003 (2026-12-20 ET):** [`experiments/exp-003-five-agents-anti-conformity/`](experiments/exp-003-five-agents-anti-conformity/) (`--agents 5 --seeded-minority --seeded-only --prompt-style anti_conformity`)
+
+### Seeded-minority comparison (`debate+seeded_minority`, n = 15)
+
+| experiment | prompt | agents | accuracy | minority_survival_rate | minority_wins_vote_rate | wrong_consensus_rate | flip_to_wrong_rate | flip_to_right_rate | total_tokens |
+|---|---|---|---|---|---|---|---|---|---|
+| EXP-001 | `default` | 3 (1v2) | 0.667 | 0.600 | 0.667 | 0.267 | 0.400 | 0.633 | 47,960 |
+| EXP-002 | `anti_conformity` | 3 (1v2) | 0.667 | 0.733* | 0.667 | **0.133** | 0.267 | 0.667 | 53,059 |
+| EXP-003 | `anti_conformity` | 5 (1v4) | 0.667 | 0.733 | 0.667 | 0.200 | 0.267 | 0.617 | 109,552 |
+
+*Parser caveats:* In EXP-002, Agent 0 on `T03` kept `9%` in prose but truncated the tag to `FINAL`, so prose survival was `12/15 (0.800)` (group vote was already `9`). In EXP-003, two replies used `LAST ANSWER:` / `END ANSWER:` (`T03` agent 4, `T04` agent 3) without changing either group vote. All three runs are single-run (`--runs 1`, temperature 0.7) directional checks.
+
+### Takeaways from EXP-002 & EXP-003
+
+1. **Anti-conformity cut unanimous wrongness in half, but stubbornness cuts both ways.** Parsed minority survival rose from `60.0%` to `73.3%` (`80.0%` in prose) and wrong consensus dropped from `26.7%` to `13.3%`, yet group accuracy stayed flat at `10/15 (66.7%)` because the wrong agents dug in too.
+2. **Doubling the wrong majority (2-vs-1 → 4-vs-1) doubled tokens for zero accuracy movement.** Top-line accuracy and parsed minority survival stayed at `10/15` and `11/15`, wrong consensus ticked up to `3/15 (20.0%)`, and tokens rose from `53,059` to `109,552`. On `T06` and `T12` the 4-vs-1 majority flattened the correct agent in Round 1; on `T10` (correct `11`, trap `10`), all 5 agents abandoned both and unanimously converged on `55`.
 
 ## Experimental design
 
