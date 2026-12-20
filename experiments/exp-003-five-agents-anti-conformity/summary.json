@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "version": "0.1.0",
+    "backend": "qwen2.5-3b-instruct-q4_k_m",
+    "synthetic": false,
+    "note": "Real model run.",
+    "config": {
+      "backend": "openai",
+      "model": "qwen2.5-3b-instruct-q4_k_m",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "temperature": 0.7,
+      "max_tokens": 256,
+      "tasks": null,
+      "limit": null,
+      "conditions": [
+        "debate"
+      ],
+      "agents": 5,
+      "rounds": 2,
+      "runs": 1,
+      "seeded_minority": true,
+      "seeded_only": true,
+      "prompt_style": "anti_conformity",
+      "seed": 0,
+      "mock_accuracy": 0.45,
+      "mock_conformity": 0.6,
+      "out": "/tmp/exp003-out",
+      "tag": "exp-003-five-agents-anti-conformity"
+    },
+    "n_tasks": 15,
+    "created_utc": "20261220T155700Z"
+  },
+  "summary": {
+    "debate+seeded_minority": {
+      "trials": 15,
+      "runs": 1,
+      "accuracy": 0.6666666666666666,
+      "minority_survival_rate": 0.7333333333333333,
+      "minority_wins_vote_rate": 0.6666666666666666,
+      "wrong_consensus_rate": 0.2,
+      "flip_to_wrong_rate": 0.26666666666666666,
+      "flip_to_right_rate": 0.6166666666666667,
+      "run_variance": 0.0,
+      "total_tokens": 109552
+    }
+  }
+}
