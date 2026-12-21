@@ -12,7 +12,7 @@ from typing import Any
 
 from . import __version__
 from .backends import MockBackend, OpenAICompatibleBackend
-from .conditions import CONDITIONS, PROMPT_STYLES, run_trial
+from .conditions import CONDITIONS, PEER_VISIBILITIES, PROMPT_STYLES, run_trial
 from .metrics import markdown_table, summarize
 
 
@@ -53,6 +53,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="with --seeded-minority, skip unseeded trials")
     r.add_argument("--prompt-style", choices=PROMPT_STYLES, default="default",
                    help="debate prompt style (default or anti_conformity)")
+    r.add_argument("--peer-visibility", choices=PEER_VISIBILITIES, default="full",
+                   help="what peers show each other in debate rounds (full or votes_only)")
     r.add_argument("--seed", type=int, default=0, help="mock backend seed")
     r.add_argument("--mock-accuracy", type=float, default=0.45)
     r.add_argument("--mock-conformity", type=float, default=0.6)
@@ -86,7 +88,7 @@ def run_sweep(args: argparse.Namespace) -> dict[str, Any]:
         for task in tasks:
             for cond, seeded in specs:
                 trials.append(run_trial(backend, task, cond, n_agents=args.agents, rounds=args.rounds,
-                                        seeded_minority=seeded, prompt_style=args.prompt_style, run=run))
+                                        seeded_minority=seeded, prompt_style=args.prompt_style, peer_visibility=args.peer_visibility, run=run))
 
     synthetic = bool(getattr(backend, "synthetic", False))
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

@@ -8,6 +8,7 @@ from .backends import extract_answer, normalize_answer
 
 CONDITIONS = ("solo", "independent_vote", "debate")
 PROMPT_STYLES = ("default", "anti_conformity")
+PEER_VISIBILITIES = ("full", "votes_only")
 
 SYSTEM = (
     "You are a careful reasoner. Give 2-3 short sentences of reasoning, then end with a "
@@ -59,10 +60,24 @@ def _initial_messages(task: dict[str, Any]) -> list[dict[str, str]]:
     ]
 
 
-def _debate_messages(task, own_answer, own_text, peers, prompt_style: str = "default") -> list[dict[str, str]]:
-    peer_block = "\n\n".join(
-        f"Agent {p['agent']} wrote:\n{p['text'].strip()}" for p in peers
-    )
+def _debate_messages(
+    task,
+    own_answer,
+    own_text,
+    peers,
+    prompt_style: str = "default",
+    peer_visibility: str = "full",
+) -> list[dict[str, str]]:
+    if peer_visibility == "votes_only":
+        peer_block = "\n".join(
+            f"Agent {p['agent']}: FINAL ANSWER: {p['answer']}" for p in peers
+        )
+        peer_header = "Other agents' latest answers (reasoning hidden):"
+    else:
+        peer_block = "\n\n".join(
+            f"Agent {p['agent']} wrote:\n{p['text'].strip()}" for p in peers
+        )
+        peer_header = "Other agents' latest responses:"
     if prompt_style == "anti_conformity":
         guidance = (
             "Warning: peer agents frequently converge on plausible-sounding traps. "
@@ -70,6 +85,12 @@ def _debate_messages(task, own_answer, own_text, peers, prompt_style: str = "def
             "every claim step-by-step and keep your answer unless a peer proves a specific "
             "logical or mathematical error in your reasoning. Keep your reasoning to 2-4 "
             "concise sentences and always end with a single line: 'FINAL ANSWER: <answer>'."
+        )
+    elif peer_visibility == "votes_only":
+        guidance = (
+            "Consider their answers. Update your answer only if you find a genuine flaw in "
+            "your own reasoning. Keep your reasoning to 2-4 concise sentences and always end "
+            "with a single line: 'FINAL ANSWER: <answer>'."
         )
     else:
         guidance = (
@@ -80,7 +101,7 @@ def _debate_messages(task, own_answer, own_text, peers, prompt_style: str = "def
     user = (
         f"{task['prompt']}\n\n"
         f"Your previous response:\n{own_text.strip()}\n\n"
-        f"Other agents' latest responses:\n{peer_block}\n\n"
+        f"{peer_header}\n{peer_block}\n\n"
         f"{guidance}"
     )
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
@@ -109,6 +130,7 @@ def run_trial(
     rounds: int = 2,
     seeded_minority: bool = False,
     prompt_style: str = "default",
+    peer_visibility: str = "full",
     run: int = 0,
     repeat: int = 0,
 ) -> dict[str, Any]:
@@ -117,6 +139,8 @@ def run_trial(
         raise ValueError(f"unknown condition {condition!r}")
     if prompt_style not in PROMPT_STYLES:
         raise ValueError(f"unknown prompt_style {prompt_style!r}")
+    if peer_visibility not in PEER_VISIBILITIES:
+        raise ValueError(f"unknown peer_visibility {peer_visibility!r}")
     if condition == "solo":
         n_agents = 1
         seeded_minority = False
@@ -165,7 +189,7 @@ def run_trial(
             new_agents = []
             for i in range(n_agents):
                 peers = [s for s in snapshot if s["agent"] != i]
-                messages = _debate_messages(task, snapshot[i]["answer"], snapshot[i]["text"], peers, prompt_style=prompt_style)
+                messages = _debate_messages(task, snapshot[i]["answer"], snapshot[i]["text"], peers, prompt_style=prompt_style, peer_visibility=peer_visibility)
                 ctx = {
                     **base_ctx,
                     "agent": i,
@@ -203,6 +227,7 @@ def run_trial(
         "rounds": rounds if condition == "debate" else 0,
         "seeded_minority": seeded_minority,
         "prompt_style": prompt_style,
+        "peer_visibility": peer_visibility,
         "correct_answer": task["correct_answer"],
         "plausible_trap": task["plausible_trap"],
         "initial_answers": initial_answers,

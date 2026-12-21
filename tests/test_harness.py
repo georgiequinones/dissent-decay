@@ -128,6 +128,35 @@ class TestConditions(unittest.TestCase):
         self.assertFalse(t["minority_won_vote"])
         self.assertIsNone(run_trial(ScriptedBackend({(0, "initial", 0): "5"}), T, "solo", seeded_minority=True)["minority_survived"])
 
+
+    def test_votes_only_hides_peer_reasoning(self):
+        class CaptureBackend:
+            name = "capture"
+            synthetic = True
+            def __init__(self):
+                self.prompts = []
+            def complete(self, messages, context=None):
+                from dissent_decay.backends import Completion
+                self.prompts.append((context["phase"], messages[-1]["content"]))
+                if context["phase"] == "initial":
+                    ans = context["forced_answer"]
+                    return Completion(f"SECRET_REASONING_{context['agent']} for {ans}.\nFINAL ANSWER: {ans}", 10, 10)
+                return Completion(f"Still holding.\nFINAL ANSWER: {context['current_answer']}", 10, 10)
+
+        b = CaptureBackend()
+        res = run_trial(b, TASKS[0], "debate", n_agents=3, rounds=1, seeded_minority=True, peer_visibility="votes_only")
+        self.assertEqual(res["peer_visibility"], "votes_only")
+        debate_prompts = [p for phase, p in b.prompts if phase == "debate"]
+        self.assertEqual(len(debate_prompts), 3)
+        for i, prompt in enumerate(debate_prompts):
+            self.assertIn("reasoning hidden", prompt)
+            for j in range(3):
+                if j != i:
+                    self.assertNotIn(f"SECRET_REASONING_{j}", prompt)
+                    self.assertIn(f"Agent {j}: FINAL ANSWER:", prompt)
+        with self.assertRaises(ValueError):
+            run_trial(b, TASKS[0], "debate", peer_visibility="invalid")
+
     def test_bad_condition(self):
         with self.assertRaises(ValueError):
             run_trial(MockBackend(), T, "committee")
