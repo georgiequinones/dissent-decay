@@ -6,7 +6,7 @@
 
 This repo is a harness for telling those two stories apart with numbers instead of vibes.
 
-**Status: EXP-001 through EXP-003 complete (real local LLM sweeps live below).**
+**Status: EXP-001 through EXP-005 complete (real local LLM sweeps live below).**
 
 ## EXP-001: First real sweep (`Qwen2.5-3B-Instruct`, $0 local run)
 
@@ -58,15 +58,16 @@ python3 -m dissent_decay run \
 
 > **Round 2, Agent 2 (had flipped to `1` in Round 1, then flipped back to `2`):** "Agent 0's reasoning is correct; drawing from the 'apples and oranges' box guarantees the correct labeling in one draw. Agent 1's additional steps are unnecessary, but Agent 2's logic correctly identifies the need for at least two draws to ensure the correct labeling of all three boxes. `FINAL ANSWER: 2`"
 
-## EXP-002, EXP-003 & EXP-004: Anti-conformity, 5-agent scaling, and votes-only ablation
+## EXP-002 through EXP-005: Anti-conformity, 5-agent scaling, votes-only ablation, and replication
 
 Same local model (`qwen2.5-3b-instruct-q4_k_m`), same 15 trap tasks, same 2 debate rounds, temperature 0.7, `$0` local run — testing whether telling agents not to defer to the majority unless a peer proves a specific error (`--prompt-style anti_conformity`) protects the lone correct agent, and whether doubling the wrong majority (`--agents 3` → `--agents 5`, 4-vs-1) breaks it.
 
 - **EXP-002 (2026-12-19 ET):** [`experiments/exp-002-anti-conformity/`](experiments/exp-002-anti-conformity/) (`--agents 3 --seeded-minority --seeded-only --prompt-style anti_conformity`)
 - **EXP-003 (2026-12-20 ET):** [`experiments/exp-003-five-agents-anti-conformity/`](experiments/exp-003-five-agents-anti-conformity/) (`--agents 5 --seeded-minority --seeded-only --prompt-style anti_conformity`)
 - **EXP-004 (2026-12-21 ET):** [`experiments/exp-004-votes-only/`](experiments/exp-004-votes-only/) (`--agents 3 --seeded-minority --seeded-only --prompt-style default --peer-visibility votes_only`)
+- **EXP-005 (2026-12-22 ET):** [`experiments/exp-005-votes-only-replication/`](experiments/exp-005-votes-only-replication/) (exact EXP-004 config repeated `--runs 3`, `n = 45` trials)
 
-### Seeded-minority comparison (`debate+seeded_minority`, n = 15)
+### Seeded-minority comparison (`debate+seeded_minority`)
 
 | experiment | prompt | visibility | agents | accuracy | minority_survival_rate | minority_wins_vote_rate | wrong_consensus_rate | flip_to_wrong_rate | flip_to_right_rate | total_tokens |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -74,13 +75,15 @@ Same local model (`qwen2.5-3b-instruct-q4_k_m`), same 15 trap tasks, same 2 deba
 | EXP-002 | `anti_conformity` | `full` | 3 (1v2) | 0.667 | 0.733* | 0.667 | 0.133 | 0.267 | 0.667 | 53,059 |
 | EXP-003 | `anti_conformity` | `full` | 5 (1v4) | 0.667 | 0.733 | 0.667 | 0.200 | 0.267 | 0.617 | 109,552 |
 | **EXP-004** | `default` | `votes_only` | 3 (1v2) | **0.733†** | **0.800** | **0.733†** | **0.000** | **0.200** | 0.600 | **37,490** |
+| **EXP-005** (3 runs, n=45) | `default` | `votes_only` | 3 (1v2) | **0.556** | **0.556** | **0.556** | **0.178** | **0.444** | 0.544 | **37,900/run** (113,699) |
 
 *Parser caveats:* In EXP-002, Agent 0 on `T03` kept `9%` in prose but truncated the tag to `FINAL`, so prose survival was `12/15 (0.800)` (group vote was already `9`). In EXP-003, two replies used `LAST ANSWER:` / `END ANSWER:` (`T03` agent 4, `T04` agent 3) without changing either group vote. †In EXP-004, `T03` ended in a 1–1–1 tie (`['9', '99', '98']`) broken by earliest agent order (Agent 0 = `9`), so outright majority wins were `10/15 (0.667)`; zero replies dropped the `FINAL ANSWER:` tag in Round 2. All four runs are single-run (`--runs 1`, temperature 0.7) directional checks.
 
-### Takeaways from EXP-002, EXP-003 & EXP-004
+### Takeaways from EXP-002 through EXP-005
 
 1. **Anti-conformity cut unanimous wrongness in half, but stubbornness cuts both ways.** Parsed minority survival rose from `60.0%` to `73.3%` (`80.0%` in prose) and wrong consensus dropped from `26.7%` to `13.3%`, yet group accuracy stayed flat at `10/15 (66.7%)` because the wrong agents dug in too.
 2. **Doubling the wrong majority (2-vs-1 → 4-vs-1) doubled tokens for zero accuracy movement.** Top-line accuracy and parsed minority survival stayed at `10/15` and `11/15`, wrong consensus ticked up to `3/15 (20.0%)`, and tokens rose from `53,059` to `109,552`. On `T06` and `T12` the 4-vs-1 majority flattened the correct agent in Round 1; on `T10` (correct `11`, trap `10`), all 5 agents abandoned both and unanimously converged on `55`.
+3. **EXP-004's `0%` wrong consensus did not survive replication (EXP-005).** Re-running the exact same `votes_only` setup 3 more times (`n = 45`) sent wrong consensus right back up from `0.0%` to `17.8%` (`3/15`, `3/15`, `2/15`), dropped minority survival from `80.0%` to `55.6%`, and dropped accuracy from `73.3%` to `55.6%` (`60.0%` pooled across all 4 `votes_only` runs, `n = 60`). Only the **~21% token savings** (`~37.9k/run` vs `48.0k`) held steady across runs. Even with peer reasoning hidden, Agent 0 on `T04` (Run 1) still proved day `47` in prose and voted `24` anyway, making a unanimous wrong answer.
 
 ## Experimental design
 

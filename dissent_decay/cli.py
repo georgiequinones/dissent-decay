@@ -41,6 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--base-url", help="override OPENAI_BASE_URL")
     r.add_argument("--temperature", type=float, default=0.7)
     r.add_argument("--max-tokens", type=int, default=1024)
+    r.add_argument("--timeout", type=float, default=180.0, help="per-request HTTP timeout in seconds (default 180)")
+    r.add_argument("--retries", type=int, default=1, help="retries on transient request timeout/network errors (default 1)")
     r.add_argument("--tasks", help="path to a tasks JSON file (default: bundled sample_tasks.json)")
     r.add_argument("--limit", type=int, help="use only the first N tasks")
     r.add_argument("--conditions", nargs="+", choices=CONDITIONS, default=list(CONDITIONS))
@@ -77,7 +79,8 @@ def run_sweep(args: argparse.Namespace) -> dict[str, Any]:
         if not args.model:
             raise SystemExit("--model is required with --backend openai")
         backend = OpenAICompatibleBackend(args.model, base_url=args.base_url,
-                                         temperature=args.temperature, max_tokens=args.max_tokens)
+                                         temperature=args.temperature, max_tokens=args.max_tokens,
+                                         timeout=args.timeout, retries=args.retries)
 
     specs: list[tuple[str, bool]] = [] if (args.seeded_minority and args.seeded_only) else [(c, False) for c in args.conditions]
     if args.seeded_minority:

@@ -124,7 +124,8 @@ class OpenAICompatibleBackend:
         api_key: str | None = None,
         temperature: float = 0.7,
         max_tokens: int = 1024,
-        timeout: float = 120.0,
+        timeout: float = 180.0,
+        retries: int = 1,
     ) -> None:
         self.model = model
         self.name = model
@@ -135,6 +136,7 @@ class OpenAICompatibleBackend:
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.timeout = timeout
+        self.retries = max(0, int(retries))
 
     def complete(self, messages: list[dict[str, str]], *, context: dict[str, Any]) -> Completion:
         payload = json.dumps({
@@ -149,12 +151,22 @@ class OpenAICompatibleBackend:
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions", data=payload, headers=headers, method="POST"
         )
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode())
-        except urllib.error.HTTPError as e:
-            body = e.read().decode(errors="replace")[:500]
-            raise RuntimeError(f"backend HTTP {e.code}: {body}") from e
+        last_err: Exception | None = None
+        for attempt in range(self.retries + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    data = json.loads(resp.read().decode())
+                break
+            except urllib.error.HTTPError as e:
+                body = e.read().decode(errors="replace")[:500]
+                raise RuntimeError(f"backend HTTP {e.code}: {body}") from e
+            except (TimeoutError, urllib.error.URLError) as e:
+                last_err = e
+                if attempt >= self.retries:
+                    raise
+        else:
+            assert last_err is not None
+            raise last_err
         text = data["choices"][0]["message"].get("content") or ""
         usage = data.get("usage") or {}
         pt = int(usage.get("prompt_tokens") or _approx_tokens(json.dumps(messages)))

@@ -304,6 +304,28 @@ class TestCLI(unittest.TestCase):
         with self.assertRaises(SystemExit):
             main(["run", "--backend", "openai"])
 
+    def test_openai_backend_retries_on_timeout(self):
+        from unittest.mock import patch
+        calls = {"n": 0}
+        class FakeResp:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self):
+                return json.dumps({
+                    "choices": [{"message": {"content": "FINAL ANSWER: 5"}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 4},
+                }).encode()
+        def fake_urlopen(req, timeout=None):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise TimeoutError("timed out")
+            return FakeResp()
+        b = OpenAICompatibleBackend("test-model", base_url="http://127.0.0.1:1/v1", timeout=5.0, retries=1)
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            comp = b.complete([{"role": "user", "content": "hi"}], context={})
+        self.assertEqual(calls["n"], 2)
+        self.assertEqual(comp.text, "FINAL ANSWER: 5")
+
 
 if __name__ == "__main__":
     unittest.main()
