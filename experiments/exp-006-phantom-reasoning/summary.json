@@ -1,0 +1,39 @@
+{
+  "pattern": "\\bAgents?\\s*\\d(?:\\s*(?:and|&)\\s*(?:Agent\\s*)?\\d)?(?:'s)?\\s+(?:(?:updated|initial|previous|latest)\\s+)?(?:also\\s+)?(reasoning|argument|logic|explanation|calculation|correctly|argues|argued|identifies|identified|points? out|pointed out|explains|explained|shows|showed|demonstrates|demonstrated|calculates|calculated|recognizes|recognized|notes|noted|suggests|suggested|makes a (?:good|valid|strong) point)",
+  "per_run": [
+    {
+      "replies": 90,
+      "phantom": 27,
+      "flips": 31,
+      "flips_with_phantom": 7,
+      "label": "EXP-004"
+    },
+    {
+      "replies": 90,
+      "phantom": 27,
+      "flips": 34,
+      "flips_with_phantom": 9,
+      "label": "EXP-005 run 0"
+    },
+    {
+      "replies": 90,
+      "phantom": 33,
+      "flips": 32,
+      "flips_with_phantom": 13,
+      "label": "EXP-005 run 1"
+    },
+    {
+      "replies": 90,
+      "phantom": 30,
+      "flips": 28,
+      "flips_with_phantom": 8,
+      "label": "EXP-005 run 2"
+    }
+  ],
+  "pooled": {
+    "replies": 360,
+    "phantom": 117,
+    "flips": 125,
+    "flips_with_phantom": 37
+  }
+}

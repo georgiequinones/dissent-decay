@@ -6,7 +6,7 @@
 
 This repo is a harness for telling those two stories apart with numbers instead of vibes.
 
-**Status: EXP-001 through EXP-005 complete (real local LLM sweeps live below).**
+**Status: EXP-001 through EXP-006 complete (real local LLM sweeps live below).**
 
 ## EXP-001: First real sweep (`Qwen2.5-3B-Instruct`, $0 local run)
 
@@ -180,6 +180,12 @@ python -m dissent_decay run --backend openai --model Qwen/Qwen2.5-7B-Instruct --
 Or pass `--base-url` instead of setting the env var. `--temperature`, `--max-tokens`, `--agents`, `--rounds`, `--runs`, and `--limit` are there too; `python -m dissent_decay run --help` lists everything.
 
 Hosted APIs bill per token. This harness does not cap spend for you, so check pricing and keep an eye on `--runs` and `--agents` before launching a big sweep.
+
+## EXP-006: Phantom reasoning (agents cite peer reasoning they never saw)
+
+[`experiments/exp-006-phantom-reasoning/`](experiments/exp-006-phantom-reasoning/) re-reads the committed `votes_only` transcripts (EXP-004 + EXP-005, no new model calls). The round prompt says `Other agents' latest answers (reasoning hidden)` and lists only `FINAL ANSWER` lines, yet **117 of 360 debate replies (32.5%)** still praise, rebut, or paraphrase a named peer's "reasoning" or "argument" (per run: 30.0%, 30.0%, 36.7%, 33.3%; strict regex, 12/12 random hits hand-checked). 37 of 125 answer flips came with one of these invented citations.
+
+![EXP-006 phantom reasoning](experiments/exp-006-phantom-reasoning/exp006-phantom-reasoning.png)
 
 ## Layout
 
